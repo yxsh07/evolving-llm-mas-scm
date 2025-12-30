@@ -1,0 +1,29 @@
+
+# Simulation Configuration
+
+SIMULATION_STEPS = 50
+RANDOM_SEED = 42
+
+# Network Topology
+NUM_SUPPLIERS = 1
+NUM_MANUFACTURERS = 1
+NUM_RETAILERS = 2
+
+# Demand Parameters (Normal Distribution)
+DEMAND_MEAN = 10
+DEMAND_STD = 2
+
+# Lead Times (Steps)
+SUPPLIER_LEAD_TIME = 2
+MANUFACTURER_LEAD_TIME = 3
+TRANSIT_TIME = 1
+
+# Initial Inventory
+INITIAL_INVENTORY = 50
+INITIAL_CASH = 1000
+
+# Costs
+HOLDING_COST = 1
+BACKORDER_COST = 5
+PRODUCTION_COST = 10
+SELLING_PRICE = 20

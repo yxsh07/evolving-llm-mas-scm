@@ -1,0 +1,134 @@
+project:
+  name: evolving-llm-mas-scm
+  objective: >
+    Build and evaluate a supply-chain multi-agent system where LLM-based negotiation
+    policies are optimized using evolutionary/swarm algorithms, and compare:
+    (1) rule-based MAS, (2) MAS+LLM, (3) MAS+LLM+evolution.
+
+constraints:
+  - must implement MAS+LLM system aligned with arXiv:2411.10184
+  - must support evolutionary and swarm optimization backends
+  - must implement all 8 stages of research workflow
+  - experiments must run autonomously and log everything reproducibly
+  - minimize human intervention once pipeline starts
+
+agents:
+  - id: research_analyst
+    role: research-gap-identifier
+    tools: [browser, pdf_reader, summarizer]
+    goals:
+      - analyze arXiv:2411.10184
+      - extract assumptions and limitations
+      - define optimization gap and hypotheses
+    outputs: research/gap_notes.md
+
+  - id: simulator_builder
+    role: mas-supplychain-developer
+    tools: [python_exec, mesa_framework]
+    goals:
+      - implement SCM world (suppliers, manufacturers, warehouses, retailers)
+      - support stochastic demand & delays
+    outputs: src/simulation/
+
+  - id: llm_negotiation_dev
+    role: negotiation-agent-designer
+    tools: [python_exec, llm_api]
+    policies:
+      - alpha
+      - beta
+      - gamma
+      - delta
+      - theta
+    goals:
+      - integrate LLM prompts for negotiation behaviors
+      - expose tunable parameters to optimizer
+    outputs: src/agents/negotiators.py
+
+  - id: optimizer_agent
+    role: evolutionary-optimizer
+    tools: [python_exec, deap, pygad]
+    algorithms: [GA, PSO, DifferentialEvolution]
+    goals:
+      - evolve policy vectors
+      - compute SCM fitness
+      - log convergence
+    outputs: results/optimization/
+
+  - id: orchestrator
+    role: experiment-runner
+    tools: [python_exec]
+    goals:
+      - run scenarios A/B/C
+      - multiple seeds per scenario
+      - trigger optimizer loops
+      - collect CSV logs
+    outputs: results/raw/
+
+  - id: evaluator
+    role: metrics-and-plots
+    tools: [python_exec, pandas, matplotlib]
+    metrics:
+      - profit
+      - unmet_demand
+      - negotiation_rounds
+      - service_level
+      - bullwhip
+    outputs:
+      - results/summary.csv
+      - plots/*.png
+
+  - id: report_writer
+    role: research-writer
+    tools: [llm_api]
+    goals:
+      - produce structured report
+      - describe methodology, experiments, and results
+      - discuss limitations and future work
+    outputs: paper/draft.md
+
+workflow:
+  - step: analyze_gap
+    agent: research_analyst
+
+  - step: build_simulation
+    agent: simulator_builder
+    depends_on: analyze_gap
+
+  - step: add_llm_negotiation
+    agent: llm_negotiation_dev
+    depends_on: build_simulation
+
+  - step: run_baseline_rule_based
+    agent: orchestrator
+    params:
+      mode: RULE_BASED
+      runs: 20
+
+  - step: run_llm_only
+    agent: orchestrator
+    params:
+      mode: LLM
+      runs: 20
+    depends_on: add_llm_negotiation
+
+  - step: optimize_policies
+    agent: optimizer_agent
+    params:
+      generations: 50
+      population: 30
+    depends_on: run_llm_only
+
+  - step: run_llm_plus_evolution
+    agent: orchestrator
+    params:
+      mode: LLM_EVOLVED
+      runs: 20
+    depends_on: optimize_policies
+
+  - step: evaluate_results
+    agent: evaluator
+    depends_on: [run_baseline_rule_based, run_llm_only, run_llm_plus_evolution]
+
+  - step: write_report
+    agent: report_writer
+    depends_on: evaluate_results

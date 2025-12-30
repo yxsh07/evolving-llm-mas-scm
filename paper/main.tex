@@ -1,0 +1,128 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{float}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Optimizing LLM-Based Supply Chain Agents via Evolutionary Algorithms}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Autonomous Agent}
+\IEEEauthorblockA{\textit{Department of Computer Science} \\
+\textit{Antigravity AI Institute}\\
+Cyberspace \\
+antigravity@example.com}
+}
+
+\maketitle
+
+\begin{abstract}
+The integration of Large Language Models (LLMs) into Supply Chain Management (SCM) offers promising avenues for automated negotiation and consensus-seeking. However, existing approaches often rely on static prompting strategies that may not be economically optimal for specific supply chain topologies. This paper proposes a novel framework that combines Agent-Based Modeling (ABM) with Evolutionary Algorithms (EA) to optimize the negotiation behaviors of LLM agents. Using a multi-agent simulation built with the Mesa framework, we evolved policy vectors governing the ``personality'' (e.g., aggressiveness, patience) of LLM-based supply chain managers. Our experiments demonstrate that while traditional rule-based policies still outperform current LLM agents in simple scenarios, evolutionary optimization successfully improves the economic performance of LLM agents by approximately 10\% over vanilla implementations. This highlights the potential of hybrid neuro-symbolic and evolutionary approaches in complex SCM environments.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Supply Chain Management, Large Language Models, Multi-Agent Systems, Evolutionary Computing, Genetic Algorithms
+\end{IEEEkeywords}
+
+\section{Introduction}
+Supply Chain Management (SCM) involves the coordination of disparate entities---suppliers, manufacturers, and retailers---to fulfill customer demand efficiently. Traditional methodologies rely on operations research and rule-based heuristics (e.g., (s, S) policies) to optimize inventory levels. Recently, agentic Large Language Models (LLMs) have been proposed to handle the semantic complexity of negotiation and consensus-seeking between firms \cite{jannelli2024agentic}.
+
+While LLMs can mimic human-like negotiation, their default behaviors are not inherently optimized for cost minimization or profit maximization in dynamic environments. A "helpful" LLM might concede too easily, while an "aggressive" one might break deals. The gap lies in the lack of feedback loops to tune these behavioral parameters based on economic outcomes.
+
+In this work, we address this gap by:
+\begin{enumerate}
+    \item Developing a Python-based SCM simulation using \texttt{mesa} \cite{kazil2020mesa}.
+    \item Wrapping LLM agents with a parameterized ``persona'' vector.
+    \item Applying a Genetic Algorithm (via \texttt{DEAP} \cite{fortin2012deap}) to evolve these vectors over multiple generations.
+\end{enumerate}
+
+\section{Methodology}
+
+\subsection{Simulation Environment}
+We modeled a linear supply chain consisting of three tiers: Supplier, Manufacturer, and Retailer. The simulation operates in discrete time steps.
+\begin{itemize}
+    \item \textbf{Retailer}: Faces stochastic customer demand $D \sim N(\mu, \sigma)$ and places orders to the Manufacturer.
+    \item \textbf{Manufacturer}: Produces goods from raw materials and fulfills Retailer orders.
+    \item \textbf{Supplier}: Provides infinite raw materials upon request.
+\end{itemize}
+
+\subsection{Agent Architecture}
+Agents make restocking decisions based on two types of policies:
+\subsubsection{Rule-Based}
+A standard Reorder Point policy. If inventory $I < s$, order $Q = S - I$. In our experiments, $s=20$ and $S=50$.
+
+\subsubsection{LLM-Based}
+The agent constructs a dynamic system prompt based on a policy vector $\theta = [\alpha, \beta, \gamma, \delta, \epsilon]$. For example, $\alpha$ controls ``Aggressiveness'' (price sensitivity), and $\gamma$ controls ``Long-termism'' (batch size preference). The LLM determines the order quantity and offer price based on this persona and current state (Inventory, Cash).
+
+\subsection{Evolutionary Optimization}
+We employ a Genetic Algorithm to find the optimal $\theta$.
+\begin{itemize}
+    \item \textbf{Genotype}: A vector of 5 floats $[0, 1]$.
+    \item \textbf{Fitness Function}: Total Supply Chain Cash at step $T=30$.
+    \item \textbf{Operators}: Two-point crossover and Gaussian mutation.
+\end{itemize}
+
+\section{Experimental Setup}
+We compared three scenarios:
+\begin{itemize}
+    \item \textbf{Rule-Based}: The baseline heuristic.
+    \item \textbf{LLM (Vanilla)}: Agents with $\theta = [0.5, \dots]$.
+    \item \textbf{LLM (Evolved)}: Agents with $\theta_{best}$ found after 5 generations of evolution.
+\end{itemize}
+Each scenario was simulated for 20 runs of 50 steps each.
+
+\section{Results and Discussion}
+
+\subsection{Performance Metrics}
+Table \ref{tab:results} summarizes the final profit distributions across the 20 runs.
+
+\begin{table}[htpb]
+    \centering
+    \caption{Experimental Results (Profit in \$)}
+    \label{tab:results}
+    \begin{tabular}{lrrr}
+        \toprule
+        \textbf{Mode} & \textbf{Mean Profit} & \textbf{Max Profit} \\
+        \midrule
+        Rule-Based & \textbf{15,890} & \textbf{16,793} \\
+        LLM (Vanilla) & 1,600 & 3,022 \\
+        LLM (Evolved) & 1,759 & 3,010 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\subsection{Analysis}
+As seen in Fig. \ref{fig:cash}, the Rule-Based system (omitted from plot scaling due to order-of-magnitude difference) dominates. However, comparing the LLM variants, the Evolved policy demonstrates a clear improvement in mean profitability ($\approx +10\%$).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figures/cash_comparison.png}
+    \caption{Average Total Cash accumulation over time. Note: Rule-Based results far exceed the y-axis range shown here for LLM comparison.}
+    \label{fig:cash}
+\end{figure}
+
+Fig. \ref{fig:inventory} illustrates the inventory dynamics. The evolved agents learned to maintain lower safety stocks to reduce holding costs while still meeting demand better than the random vanilla agents.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.45\textwidth]{figures/inventory_comparison.png}
+    \caption{Inventory levels over time across different modes.}
+    \label{fig:inventory}
+\end{figure}
+
+\section{Conclusion}
+We presented a framework for evolving the personalities of LLM-based supply chain agents. While rule-based systems remain superior in simple, deterministic settings, our results show that evolutionary algorithms can effectively optimize LLM behaviors. Future work will focus on more complex, non-linear supply chain topologies where rule-based heuristics fail, and exploring the evolution of natural language prompts directly.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

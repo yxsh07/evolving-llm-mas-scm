@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
+.ipynb_checkpoints/
+results/raw/
+results/plots/
+results/optimization/
+!results/raw/.gitkeep
+!results/plots/.gitkeep
+!results/optimization/.gitkeep
+.vscode/
+.idea/
