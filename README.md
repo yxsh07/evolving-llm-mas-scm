@@ -1,3 +1,5 @@
+# Scientific Research Methodology Course Project
+## Github - @yxsh07
 # Evolving Negotiation Policies in MAS Supply Chains
 
 ## LLM + MAS + Evolutionary Optimization
